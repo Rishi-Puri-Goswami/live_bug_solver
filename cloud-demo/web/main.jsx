@@ -33,7 +33,6 @@ function Bench() {
         setAgent(data);
         setError("");
         if (
-          data.status === "failed" ||
           data.mergeStatus ||
           (data.status === "done" && data.result?.includes("/issues/"))
         )
@@ -166,6 +165,42 @@ function Bench() {
                   ? "Fetching agent status…"
                   : "Waiting for an incident"}
             </h3>
+            {agent?.stage && (
+              <p>
+                Stage:{" "}
+                {
+                  {
+                    starting: "Starting investigation",
+                    logs: "Fetching request logs",
+                    source: "Opening the deployed GitHub commit",
+                    model: "Analyzing source with the AI model",
+                    patch: "Preparing a patch",
+                    review: "Developer review",
+                    tests: "Verifying approved fix",
+                    complete: "Completed",
+                  }[agent.stage]
+                }
+              </p>
+            )}
+            {agent?.logs?.length > 0 && (
+              <details open>
+                <summary>Request logs ({agent.logs.length})</summary>
+                <ul>
+                  {agent.logs.map((line, i) => (
+                    <li key={i}>
+                      <code>{line.message}</code>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {agent?.reviewUrl && (
+              <p>
+                <a href={agent.reviewUrl} target="_blank" rel="noreferrer">
+                  Open private patch review ↗
+                </a>
+              </p>
+            )}
             {agent?.diagnosis && <p>{agent.diagnosis}</p>}
             {agent?.result && (
               <p>
@@ -179,7 +214,10 @@ function Bench() {
               <p>Review the proposed change in your WhatsApp self-chat.</p>
             )}
             {agent?.status === "failed" && (
-              <p>Check the failure notification on the local solver.</p>
+              <p>
+                Read the exact failure with{" "}
+                <code>npm run cloud:status -- {id}</code> in the agent terminal.
+              </p>
             )}
           </div>
         </section>
