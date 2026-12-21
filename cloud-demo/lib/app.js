@@ -44,20 +44,29 @@ export function createDemo({
         (req.body.deliveryNote !== undefined &&
           typeof req.body.deliveryNote !== "string")
       )
-        return res
-          .status(400)
-          .json({
-            error:
-              "Expected a checkout object with an optional string deliveryNote",
-          });
+        return res.status(400).json({
+          error:
+            "Expected a checkout object with an optional string deliveryNote",
+        });
       const commit =
         process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOY_SHA;
       if (!/^[0-9a-f]{40}$/.test(commit || ""))
         return res.status(503).json({ error: "Missing deployed Git SHA" });
       const requestId = randomUUID(),
         lines = [];
+      const trace = (step, extra = {}) =>
+        console.info(
+          JSON.stringify({
+            time: new Date().toISOString(),
+            component: "cloud-demo",
+            requestId,
+            step,
+            ...extra,
+          }),
+        );
       function log(msg) {
         lines.push(JSON.stringify({ time: Date.now(), requestId, msg }));
+        trace(msg);
       }
       log("POST /api/orders accepted");
       log(
@@ -85,40 +94,39 @@ export function createDemo({
         };
         try {
           await saveLogs({ requestId, commit, lines });
+          trace("Request logs saved", { count: lines.length });
         } catch {
-          return res
-            .status(503)
-            .json({
-              requestId,
-              error:
-                "Log storage unavailable. Check MONGODB_URI and Atlas network access.",
-            });
+          trace("Request log storage failed");
+          return res.status(503).json({
+            requestId,
+            error:
+              "Log storage unavailable. Check MONGODB_URI and Atlas network access.",
+          });
         }
         // Await a durable receipt within this serverless invocation. Reuse the event ID on retry.
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
+            trace("Sending event to the agent", { attempt: attempt + 1 });
             const { id } = await agentRequest("events", event);
             if (!/^B-[a-f0-9]{20}$/.test(id))
               throw Error("Invalid agent receipt");
-            return res
-              .status(500)
-              .json({
-                error: "Order controller failed",
-                requestId,
-                incidentId: id,
-                commit,
-                delivery: "accepted",
-              });
+            trace("Agent acknowledged event", { incidentId: id });
+            return res.status(500).json({
+              error: "Order controller failed",
+              requestId,
+              incidentId: id,
+              commit,
+              delivery: "accepted",
+            });
           } catch {
+            trace("Agent delivery attempt failed", { attempt: attempt + 1 });
             if (attempt === 1)
-              return res
-                .status(502)
-                .json({
-                  error:
-                    "Logs saved, but the local agent did not confirm receipt. Check ngrok and the agent token.",
-                  requestId,
-                  delivery: "unconfirmed",
-                });
+              return res.status(502).json({
+                error:
+                  "Logs saved, but the local agent did not confirm receipt. Check ngrok and the agent token.",
+                requestId,
+                delivery: "unconfirmed",
+              });
           }
         }
       }

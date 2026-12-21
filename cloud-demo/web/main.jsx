@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 const labels = {
   queued: "Queued",
   running: "Working",
+  diagnosed: "Diagnosis ready",
   waiting: "Awaiting your approval",
   decided: "Approval received",
   done: "Completed",
@@ -175,12 +176,34 @@ function Bench() {
                     source: "Opening the deployed GitHub commit",
                     model: "Analyzing source with the AI model",
                     patch: "Preparing a patch",
+                    requestFix:
+                      "Waiting for your WhatsApp reply to prepare a fix",
                     review: "Developer review",
                     tests: "Verifying approved fix",
                     complete: "Completed",
                   }[agent.stage]
                 }
               </p>
+            )}
+            {agent?.timeline?.length > 0 && (
+              <details open>
+                <summary>
+                  Investigation timeline ({agent.timeline.length})
+                </summary>
+                <ol>
+                  {agent.timeline.map((step, i) => (
+                    <li key={i}>
+                      <time dateTime={step.time}>
+                        {new Date(step.time).toLocaleTimeString()}
+                      </time>
+                      {" · "}
+                      <strong>{step.component}</strong>
+                      {" · "}
+                      {step.message}
+                    </li>
+                  ))}
+                </ol>
+              </details>
             )}
             {agent?.logs?.length > 0 && (
               <details open>
