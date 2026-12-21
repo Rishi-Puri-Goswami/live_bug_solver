@@ -1,0 +1,6 @@
+{
+  "name":"relay-cloud-demo","version":"1.0.0","private":true,"type":"module","engines":{"node":"24.x"},
+  "scripts":{"build":"esbuild web/main.jsx --bundle --minify --outfile=public/app.js","start":"node --env-file-if-exists=.env local.js","test":"node --test test/*.test.cjs"},
+  "dependencies":{"express":"5.2.1","mongodb":"6.20.0","react":"19.2.4","react-dom":"19.2.4"},
+  "devDependencies":{"esbuild":"0.27.3"}
+}

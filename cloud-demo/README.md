@@ -1,0 +1,29 @@
+# Relay orders demo
+
+A standalone MongoDB, Express, React and Node.js test app for a local Live Bug Solver. The **Create error** button sends an empty checkout to the orders API. Its controller assumes an optional delivery note exists. The resulting exception is captured on the server, and the browser displays the local agent’s receipt and investigation status.
+
+## Deploy on Vercel
+
+Publish the contents of this folder as the **root of a separate GitHub repository**. Include the lockfile, route inventory and GitHub workflow. Keep private settings out of the repository. Import that repository into Vercel as a Git-connected Node.js 24 project using the included vercel.json. Use the “Other” preset if prompted. The build produces static React assets in public/ and an Express function for /api/*.
+
+Set these environment variables in the Vercel production project and redeploy after changing them.
+
+| Variable | Value |
+| --- | --- |
+| MONGODB_URI | Atlas connection URI with database name, e.g. orders_demo. Use a database user with read/write access to this database and configure Atlas network access for your deployment. |
+| AGENT_ORIGIN | HTTPS forwarding origin from the agent laptop's ngrok session. Omit paths. |
+| AGENT_INGEST_TOKEN | Same private value as the local agent. |
+| CLOUD_LOG_TOKEN | Same private value as the local agent's log-reader credential. |
+| DEMO_ACCESS_CODE | Presenter code entered in the browser. Use a separate value from the two service credentials. |
+
+Enable Vercel system environment variables for the deployment so VERCEL_GIT_COMMIT_SHA identifies the exact GitHub revision. For a local checkout set DEPLOY_SHA to the full SHA of that same revision. No model key belongs in this app. Keep the production log endpoint reachable from the agent over HTTPS. Vercel deployment protection that intercepts API requests will prevent the agent from reading logs.
+
+## Run locally
+
+Use Node.js 24. Copy .env.example to .env and fill in the values, or use the solver's cloud:setup command before exporting this directory. Install with npm ci, run npm test, then npm run build and npm start. Open http://127.0.0.1:3100. Set AGENT_ORIGIN to http://127.0.0.1:8080 when testing both processes on one machine.
+
+## Delivery contract
+
+POST /api/orders requires the presenter code as a Bearer token. Each failed request saves request-correlated JSON log lines in MongoDB, then posts its event to AGENT_ORIGIN/v1/events. The backend waits for a durable receipt and retries once using the same event ID. HTTP 500 with an incident ID is expected on the buggy release. HTTP 502 means delivery was unconfirmed, and HTTP 503 indicates a configuration or storage problem. The cloud function finishes all delivery attempts before returning. There is no background resend after both attempts fail.
+
+The agent reads GET /api/logs/:requestId with CLOUD_LOG_TOKEN and verifies the deployed SHA. Logs expire after seven days. The browser polls GET /api/incidents/:id using the presenter code. The server proxies that request to the local agent and exposes progress, diagnosis and the resulting GitHub link. All repository writes and approvals remain with the local solver. Once the fix is merged and Vercel has deployed the new commit, the same button should return HTTP 201.

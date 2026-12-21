@@ -1,0 +1,177 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f4f4ef;
+  color: #1b2c29;
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+}
+.wrap {
+  max-width: 1040px;
+  margin: auto;
+  padding: 0 28px;
+}
+header {
+  background: #172e2b;
+  color: #d5e1d9;
+}
+.nav {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.nav b {
+  font-size: 22px;
+  letter-spacing: -1px;
+  color: white;
+}
+.nav i {
+  color: #c7f38e;
+  font-style: normal;
+}
+.nav span,
+.flow b {
+  color: #90a294;
+}
+main.wrap {
+  padding-top: 48px;
+  padding-bottom: 50px;
+}
+h1 {
+  font-size: clamp(40px, 6vw, 64px);
+  letter-spacing: -0.07em;
+  line-height: 1.05;
+  margin: 0;
+}
+.lead {
+  color: #586960;
+  max-width: 560px;
+  font-size: 17px;
+}
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border-block: 1px solid #ccd5ca;
+  padding: 15px 0;
+  margin: 24px 0;
+  font:
+    13px ui-monospace,
+    monospace;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+section {
+  border: 1px solid #d3dcd1;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+}
+h2 {
+  font-size: 17px;
+  margin: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid #d3dcd1;
+  letter-spacing: -0.03em;
+}
+.body,
+form {
+  padding: 20px;
+}
+.body p,
+form p {
+  color: #596960;
+  margin: 8px 0 14px;
+}
+.endpoint,
+.status {
+  font:
+    14px ui-monospace,
+    monospace;
+  color: #24533f;
+}
+.endpoint strong {
+  background: #d8ead2;
+  padding: 4px 7px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin-top: 22px;
+}
+input,
+button {
+  font: inherit;
+  border-radius: 6px;
+  padding: 10px 12px;
+  width: 100%;
+}
+input {
+  border: 1px solid #cad5cb;
+  margin: 5px 0 12px;
+}
+button {
+  background: #c4ed8e;
+  color: #183d2a;
+  border: 1px solid #b0d57d;
+  text-align: left;
+  cursor: pointer;
+  font-weight: 650;
+}
+button span {
+  float: right;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+dt {
+  color: #596960;
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, monospace;
+}
+.investigation {
+  margin-top: 18px;
+}
+h3 {
+  margin: 0;
+  font-size: 16px;
+}
+a {
+  color: #215942;
+}
+.error {
+  background: #fff0e5;
+  padding: 12px;
+  color: #873c22;
+}
+@media (max-width: 680px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .flow {
+    gap: 9px;
+    font-size: 11px;
+  }
+  .wrap {
+    padding-inline: 16px;
+  }
+}

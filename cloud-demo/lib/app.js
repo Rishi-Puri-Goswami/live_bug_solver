@@ -1,0 +1,158 @@
+import express from "express";
+import { randomUUID, timingSafeEqual } from "node:crypto";
+import { orderFromCheckout } from "./orders.js";
+import * as services from "./services.js";
+const protectedBy = (key) => (req, res, next) => {
+  const secret = process.env[key];
+  if (!secret)
+    return res.status(503).json({ error: "Server credential missing: " + key });
+  const actual = Buffer.from(req.get("authorization") || ""),
+    expected = Buffer.from("Bearer " + secret);
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected))
+    return res.status(401).json({ error: "Access denied" });
+  next();
+};
+export function createDemo({
+  saveLogs = services.saveLogs,
+  getLogs = services.getLogs,
+  agentRequest = services.agentRequest,
+  checkout = orderFromCheckout,
+} = {}) {
+  const app = express(),
+    routes = [];
+  const route = (method, path, ...handlers) => {
+    routes.push(method.toUpperCase() + " " + path);
+    app[method](path, ...handlers);
+  };
+  app.disable("x-powered-by");
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  const demo = protectedBy("DEMO_ACCESS_CODE");
+  route("get", "/api/health", (_req, res) => res.json({ ok: true }));
+  route(
+    "post",
+    "/api/orders",
+    demo,
+    express.json({ limit: "2kb" }),
+    async (req, res) => {
+      if (
+        !req.body ||
+        Array.isArray(req.body) ||
+        typeof req.body !== "object" ||
+        (req.body.deliveryNote !== undefined &&
+          typeof req.body.deliveryNote !== "string")
+      )
+        return res
+          .status(400)
+          .json({
+            error:
+              "Expected a checkout object with an optional string deliveryNote",
+          });
+      const commit =
+        process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOY_SHA;
+      if (!/^[0-9a-f]{40}$/.test(commit || ""))
+        return res.status(503).json({ error: "Missing deployed Git SHA" });
+      const requestId = randomUUID(),
+        lines = [];
+      function log(msg) {
+        lines.push(JSON.stringify({ time: Date.now(), requestId, msg }));
+      }
+      log("POST /api/orders accepted");
+      log(
+        req.body.deliveryNote === undefined
+          ? "Optional delivery note omitted"
+          : "Optional delivery note provided",
+      );
+      let order;
+      try {
+        order = checkout(req.body);
+      } catch (error) {
+        log("Order controller caught " + error.name);
+        const event = {
+          requestId,
+          eventId: randomUUID(),
+          timestamp: Date.now(),
+          service: "orders",
+          instance: "cloud-demo",
+          environment: process.env.VERCEL_ENV || "local",
+          commit,
+          route: "POST /api/orders",
+          name: error.name,
+          message: error.message.slice(0, 2000),
+          stack: String(error.stack).slice(0, 12000),
+        };
+        try {
+          await saveLogs({ requestId, commit, lines });
+        } catch {
+          return res
+            .status(503)
+            .json({
+              requestId,
+              error:
+                "Log storage unavailable. Check MONGODB_URI and Atlas network access.",
+            });
+        }
+        // Await a durable receipt within this serverless invocation. Reuse the event ID on retry.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const { id } = await agentRequest("events", event);
+            if (!/^B-[a-f0-9]{20}$/.test(id))
+              throw Error("Invalid agent receipt");
+            return res
+              .status(500)
+              .json({
+                error: "Order controller failed",
+                requestId,
+                incidentId: id,
+                commit,
+                delivery: "accepted",
+              });
+          } catch {
+            if (attempt === 1)
+              return res
+                .status(502)
+                .json({
+                  error:
+                    "Logs saved, but the local agent did not confirm receipt. Check ngrok and the agent token.",
+                  requestId,
+                  delivery: "unconfirmed",
+                });
+          }
+        }
+      }
+      return res.status(201).json({ order, requestId, commit });
+    },
+  );
+  route(
+    "get",
+    "/api/logs/:requestId",
+    protectedBy("CLOUD_LOG_TOKEN"),
+    async (req, res) => {
+      const row = await getLogs(req.params.requestId);
+      if (!row) return res.status(404).json({ error: "Request not found" });
+      res.json({
+        requestId: row.requestId,
+        commit: row.commit,
+        lines: row.lines,
+      });
+    },
+  );
+  route("get", "/api/incidents/:id", demo, async (req, res) => {
+    if (!/^B-[a-f0-9]{20}$/.test(req.params.id)) return res.sendStatus(404);
+    try {
+      res.json(await agentRequest("incidents/" + req.params.id));
+    } catch {
+      res
+        .status(502)
+        .json({ error: "Agent status unavailable. Check the tunnel." });
+    }
+  });
+  app.use((error, _req, res, _next) =>
+    res
+      .status(error.status === 400 ? 400 : 503)
+      .json({ error: "Request could not be processed" }),
+  );
+  return { app, routes };
+}
