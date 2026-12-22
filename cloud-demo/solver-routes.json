@@ -1,6 +1,8 @@
 [
   {"route":"GET /api/health","test":"test/health.test.cjs"},
   {"route":"POST /api/orders","test":"test/orders.test.cjs"},
+  {"route":"POST /api/cart/total","test":"test/fulfillment.test.cjs"},
+  {"route":"POST /api/shipments/estimate","test":"test/fulfillment.test.cjs"},
   {"route":"GET /api/logs/:requestId","test":"test/logs.test.cjs"},
   {"route":"GET /api/incidents/:id","test":"test/status.test.cjs"}
 ]

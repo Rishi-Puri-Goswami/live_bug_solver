@@ -1,6 +1,7 @@
 import express from "express";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { orderFromCheckout } from "./orders.js";
+import { cartTotal, shipmentEstimate } from "./fulfillment.js";
 import * as services from "./services.js";
 const protectedBy = (key) => (req, res, next) => {
   const secret = process.env[key];
@@ -31,23 +32,13 @@ export function createDemo({
   });
   const demo = protectedBy("DEMO_ACCESS_CODE");
   route("get", "/api/health", (_req, res) => res.json({ ok: true }));
-  route(
-    "post",
-    "/api/orders",
-    demo,
-    express.json({ limit: "2kb" }),
-    async (req, res) => {
-      if (
-        !req.body ||
-        Array.isArray(req.body) ||
-        typeof req.body !== "object" ||
-        (req.body.deliveryNote !== undefined &&
-          typeof req.body.deliveryNote !== "string")
-      )
-        return res.status(400).json({
-          error:
-            "Expected a checkout object with an optional string deliveryNote",
-        });
+  function operation(path, { validate, describe, execute, field, status = 200 }) {
+    route("post", path, demo, express.json({ limit: "2kb" }), async (req, res) => {
+      const body = req.body;
+      if (!body || Array.isArray(body) || typeof body !== "object")
+        return res.status(400).json({ error: "Expected a JSON object" });
+      const invalid = validate(body);
+      if (invalid) return res.status(400).json({ error: invalid });
       const commit =
         process.env.VERCEL_GIT_COMMIT_SHA || process.env.DEPLOY_SHA;
       if (!/^[0-9a-f]{40}$/.test(commit || ""))
@@ -68,17 +59,13 @@ export function createDemo({
         lines.push(JSON.stringify({ time: Date.now(), requestId, msg }));
         trace(msg);
       }
-      log("POST /api/orders accepted");
-      log(
-        req.body.deliveryNote === undefined
-          ? "Optional delivery note omitted"
-          : "Optional delivery note provided",
-      );
-      let order;
+      log("POST " + path + " accepted");
+      log(describe(body));
+      let result;
       try {
-        order = checkout(req.body);
+        result = execute(body);
       } catch (error) {
-        log("Order controller caught " + error.name);
+        log(path + " controller caught " + error.name);
         const event = {
           requestId,
           eventId: randomUUID(),
@@ -87,7 +74,7 @@ export function createDemo({
           instance: "cloud-demo",
           environment: process.env.VERCEL_ENV || "local",
           commit,
-          route: "POST /api/orders",
+          route: "POST " + path,
           name: error.name,
           message: error.message.slice(0, 2000),
           stack: String(error.stack).slice(0, 12000),
@@ -112,7 +99,7 @@ export function createDemo({
               throw Error("Invalid agent receipt");
             trace("Agent acknowledged event", { incidentId: id });
             return res.status(500).json({
-              error: "Order controller failed",
+              error: path === "/api/orders" ? "Order controller failed" : "Controller failed",
               requestId,
               incidentId: id,
               commit,
@@ -130,9 +117,28 @@ export function createDemo({
           }
         }
       }
-      return res.status(201).json({ order, requestId, commit });
-    },
-  );
+      return res.status(status).json({ [field]: result, requestId, commit });
+    });
+  }
+  operation("/api/orders", {
+    validate: body => body.deliveryNote !== undefined && typeof body.deliveryNote !== "string" &&
+      "Expected a checkout object with an optional string deliveryNote",
+    describe: body => body.deliveryNote === undefined ? "Optional delivery note omitted" : "Optional delivery note provided",
+    execute: checkout, field: "order", status: 201,
+  });
+  operation("/api/cart/total", {
+    validate: body => (!Array.isArray(body.prices) || !body.prices.every(p => Number.isSafeInteger(p) && p >= 0 && p <= 100000000)) &&
+      "Expected a list of item prices in cents",
+    describe: body => "Calculating cart total for " + body.prices.length + " items",
+    execute: cartTotal, field: "totalCents",
+  });
+  operation("/api/shipments/estimate", {
+    validate: body => body.scheduledAt !== undefined &&
+      (typeof body.scheduledAt !== "string" || !Number.isFinite(Date.parse(body.scheduledAt))) &&
+      "Expected an optional scheduledAt timestamp",
+    describe: body => body.scheduledAt === undefined ? "Shipment is awaiting scheduling" : "Shipment has a scheduled date",
+    execute: shipmentEstimate, field: "estimatedAt",
+  });
   route(
     "get",
     "/api/logs/:requestId",

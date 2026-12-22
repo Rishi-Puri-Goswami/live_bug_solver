@@ -9,6 +9,11 @@ const labels = {
   done: "Completed",
   failed: "Investigation stopped",
 };
+const scenarios = [
+  { title: "Missing checkout note", route: "/api/orders", body: {} },
+  { title: "Empty cart total", route: "/api/cart/total", body: { prices: [] } },
+  { title: "Unscheduled shipment", route: "/api/shipments/estimate", body: {} },
+];
 function Bench() {
   const [code, setCode] = useState(""),
     [busy, setBusy] = useState(false),
@@ -49,23 +54,22 @@ function Bench() {
       clearTimeout(timer);
     };
   }, [id, code]);
-  async function send(e) {
-    e.preventDefault();
-    setBusy(true);
+  async function send(scenario) {
+    setBusy(scenario.title);
     setReceipt(null);
     setAgent(null);
     setError("");
     try {
-      const r = await fetch("/api/orders", {
+      const r = await fetch(scenario.route, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           authorization: "Bearer " + code,
         },
-        body: "{}",
+        body: JSON.stringify(scenario.body),
       });
       const data = await r.json();
-      setReceipt({ ...data, http: r.status });
+      setReceipt({ ...data, http: r.status, scenario: scenario.title });
       if (!data.incidentId && !r.ok) setError(data.error || "Request failed.");
     } catch {
       setError("The orders API could not be reached.");
@@ -98,12 +102,8 @@ function Bench() {
         </div>
         <div className="grid">
           <section>
-            <h2>Checkout request</h2>
-            <form onSubmit={send}>
-              <div className="endpoint">
-                <strong>POST</strong> /api/orders
-              </div>
-              <p>Send an order without its optional delivery note.</p>
+            <h2>Trigger a demo bug</h2>
+            <div className="body scenarios">
               <label htmlFor="code">Demo access code</label>
               <input
                 id="code"
@@ -114,15 +114,15 @@ function Bench() {
                 autoComplete="off"
                 placeholder="Enter the presenter’s code"
               />
-              <button disabled={!code || busy}>
-                {busy
-                  ? "Sending request…"
-                  : receipt?.http === 201
-                    ? "Replay checkout"
-                    : "Create error"}{" "}
-                <span>→</span>
-              </button>
-            </form>
+              {scenarios.map((scenario) => (
+                <button key={scenario.route} type="button" disabled={!code || Boolean(busy)}
+                  onClick={() => send(scenario)}>
+                  {busy === scenario.title ? "Sending request…" : scenario.title}
+                  <span aria-hidden="true">→</span>
+                  <small>POST {scenario.route}</small>
+                </button>
+              ))}
+            </div>
           </section>
           <section aria-live="polite">
             <h2>Delivery receipt</h2>
@@ -130,13 +130,15 @@ function Bench() {
               {receipt ? (
                 <>
                   <div className="status">
-                    {receipt.http === 201
-                      ? "Checkout succeeded"
+                    {receipt.http >= 200 && receipt.http < 300
+                      ? "Request succeeded"
                       : receipt.incidentId
                         ? "Local agent acknowledged"
                         : "Delivery unconfirmed"}
                   </div>
                   <dl>
+                    <dt>Scenario</dt>
+                    <dd>{receipt.scenario}</dd>
                     <dt>HTTP response</dt>
                     <dd>{receipt.http}</dd>
                     <dt>Request</dt>

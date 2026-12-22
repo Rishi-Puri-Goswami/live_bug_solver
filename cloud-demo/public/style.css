@@ -175,3 +175,13 @@ a {
     padding-inline: 16px;
   }
 }
+.scenarios label {
+  margin-top: 0;
+}
+.scenarios button + button {
+  margin-top: 8px;
+}
+.scenarios small {
+  display: block;
+  font: 12px ui-monospace, monospace;
+}
