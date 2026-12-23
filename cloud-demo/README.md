@@ -4,11 +4,15 @@ A standalone MongoDB, Express, React and Node.js test app for a local Live Bug S
 
 | Scenario | Request | Expected after the fix |
 | --- | --- | --- |
+| Expired coupon | `POST /api/coupons/discount` with `{"code":"EXPIRED"}` | 200 with `percentOff: 0` |
+| Partly filled carton | `POST /api/packing/cartons` with `{"items":5,"capacity":4}` | 200 with `cartons: [4,1]` |
+| Fractional price | `POST /api/catalog/price` with `{"dollars":"1.25"}` | 200 with `cents: 125` |
+| Awaiting first scan | `POST /api/tracking/status` with `{"events":[]}` | 200 with `status: "pending"` |
 | Missing checkout note | `POST /api/orders` with `{}` | 201 with an empty order note |
 | Empty cart | `POST /api/cart/total` with `{"prices":[]}` | 200 with `totalCents: 0` |
 | Unscheduled shipment | `POST /api/shipments/estimate` with `{}` | 200 with `estimatedAt: null` |
 
-The receipt identifies the selected scenario and its incident. Run the same scenario after deploying a fix to verify the successful response.
+The receipt identifies the selected scenario and its incident. Use **Refresh status** to fetch the current incident. After deploying a fix, choose **Run again** to send the same input and verify the response.
 
 ## Deploy on Vercel
 

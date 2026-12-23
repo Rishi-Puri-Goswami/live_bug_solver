@@ -3,7 +3,7 @@
 body { margin: 0; background: #f5f6f1; color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
 .wrap { max-width: 1190px; margin: auto; padding-inline: clamp(16px, 4vw, 52px); }
 header { background: #18322d; color: white; }
-.nav, .heading, .controls, .modes, .choice { display: flex; align-items: center; }
+.nav, .heading, .controls, .modes { display: flex; align-items: center; }
 .nav { height: 62px; gap: 22px; }
 .nav b { font-size: 20px; letter-spacing: -.05em; }
 .nav b span { color: var(--green); }
@@ -13,10 +13,10 @@ main { padding-block: clamp(28px, 5vw, 62px); }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(38px, 5vw, 62px); line-height: 1.08; letter-spacing: -.065em; }
 .heading p, .pad p { color: var(--muted); margin-top: 9px; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { cursor: pointer; border: 1px solid var(--line); border-radius: 7px; font-weight: 640; background: white; color: var(--ink); padding: 9px 15px; }
 button:disabled { opacity: .56; cursor: default; }
-button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #247658; outline-offset: 3px; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #247658; outline-offset: 3px; }
 .modes { border: 1px solid var(--line); background: #e9eee6; padding: 4px; border-radius: 10px; }
 .modes button { border: 0; background: transparent; font-size: 14px; }
 .modes [aria-pressed="true"] { background: white; box-shadow: 0 1px 4px #20302120; }
@@ -25,12 +25,10 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
 h2 { font-size: 19px; padding: 16px 22px; border-bottom: 1px solid var(--line); letter-spacing: -.035em; }
 h3 { font-size: 19px; letter-spacing: -.03em; }
 form, .pad { padding: 22px; }
-fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
-legend, .code-label { font-size: 14px; font-weight: 650; padding: 0; }
-.choice { gap: 12px; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 11px 12px; margin-top: 8px; }
-.choice:has(:checked) { border-color: #537f62; background: #f2f7eb; }
-.choice input { margin: 0; accent-color: #2d6244; }
-.choice small { display: block; color: var(--muted); font-size: 13px; }
+.scenario-label, .code-label { font-size: 14px; font-weight: 650; }
+.scenario-label { display: block; margin-bottom: 6px; }
+select { width: 100%; color: var(--ink); border: 1px solid #afbeb1; padding: 9px 12px; border-radius: 7px; background: white; }
+#scenario-detail { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
 .code-label { display: block; margin: 18px 0 6px; }
 input[type="password"] { border: 1px solid #afbeb1; border-radius: 7px; width: 100%; padding: 9px 12px; color: var(--ink); }
 .primary { background: var(--green); border-color: #aacb86; }
@@ -46,7 +44,9 @@ form .primary { width: 100%; margin-top: 12px; display: flex; justify-content: s
 [aria-current] .dot { background: var(--green); border-color: var(--green); }
 .progress h3 { font-size: clamp(21px, 2.7vw, 29px); line-height: 1.2; }
 .progress p { color: #dde7df; }
-.pad .subject { margin: 0 0 12px; font-weight: 630; }
+.receipt-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.receipt-heading button { font-size: 14px; }
+.pad .subject { margin: 0; font-weight: 630; }
 .evidence { overflow-wrap: anywhere; }
 .diagnosis { margin: 20px 0; }
 .action-link { display: inline-block; color: #205a41; font-weight: bold; margin: 12px 12px 0 0; }

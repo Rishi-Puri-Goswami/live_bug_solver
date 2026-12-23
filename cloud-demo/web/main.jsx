@@ -2,6 +2,10 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 const scenarios = [
+  { title: "Expired coupon", detail: "Apply an expired coupon. The discount should be 0%.", route: "/api/coupons/discount", body: { code: "EXPIRED" } },
+  { title: "Partly filled carton", detail: "Pack five items into cartons of four. The cartons should hold four items and one item.", route: "/api/packing/cartons", body: { items: 5, capacity: 4 } },
+  { title: "Fractional price", detail: "Convert a catalog price of $1.25 to 125 cents.", route: "/api/catalog/price", body: { dollars: "1.25" } },
+  { title: "Awaiting first scan", detail: "Track a parcel before its first scan. Its status should be pending.", route: "/api/tracking/status", body: { events: [] } },
   { title: "Empty cart", detail: "Calculate a total with no items.", route: "/api/cart/total", body: { prices: [] } },
   { title: "Unscheduled shipment", detail: "Ask for an estimate before a date is set.", route: "/api/shipments/estimate", body: {} },
   { title: "Missing checkout note", detail: "Place an order without a delivery note.", route: "/api/orders", body: {} },
@@ -66,6 +70,7 @@ function Workspace() {
   const [agent, setAgent] = useState(null);
   const [error, setError] = useState("");
   const [pollError, setPollError] = useState("");
+  const [refreshCount, setRefreshCount] = useState(0);
   useEffect(() => {
     if (!receipt?.incidentId || mode !== "Live") return;
     const controller = new AbortController();
@@ -87,7 +92,7 @@ function Workspace() {
     }
     poll();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [receipt, code, mode]);
+  }, [receipt, code, mode, refreshCount]);
 
   async function run(event) {
     event.preventDefault();
@@ -117,17 +122,24 @@ function Workspace() {
       <div className="grid">
         <section className="panel"><h2>{live ? "Run a scenario" : "Guided walkthrough"}</h2>
           {live ? <form onSubmit={run}>
-            <fieldset disabled={busy}><legend>Choose a request</legend>{scenarios.map(s => <label className="choice" key={s.route}><input type="radio" name="scenario" checked={s === scenario} onChange={() => setScenario(s)} /><span><strong>{s.title}</strong><small>{s.detail}</small></span></label>)}</fieldset>
+            <label className="scenario-label" htmlFor="scenario">Choose a request</label>
+            <select id="scenario" disabled={busy} value={scenario.route} aria-describedby="scenario-detail"
+              onChange={event => setScenario(scenarios.find(item => item.route === event.target.value))}>
+              {scenarios.map(item => <option key={item.route} value={item.route}>{item.title}</option>)}
+            </select>
+            <p id="scenario-detail">{scenario.detail}</p>
             <label className="code-label" htmlFor="code">Demo access code</label>
             <input id="code" type="password" autoComplete="off" required value={code} onChange={e => setCode(e.target.value)} />
-            <button className="primary" disabled={busy || !code.trim()}>{busy ? "Sending…" : "Run scenario"} <span aria-hidden="true">→</span></button>
+            <button className="primary" disabled={busy || !code.trim()}>{busy ? "Sending…" : receipt?.scenario === scenario ? "Run again" : "Run scenario"} <span aria-hidden="true">→</span></button>
           </form> : <div className="pad"><h3>Empty cart</h3><p>Step through a sample incident. This walkthrough runs entirely in your browser.</p><div className="controls">
             <button onClick={() => setExample(example - 1)} disabled={!example}>Back</button>
             <button className="primary" onClick={() => setExample((example + 1) % walkthrough.length)}>{example === walkthrough.length - 1 ? "Start again" : "Next step →"}</button>
           </div></div>}
         </section>
         <section className="panel"><h2>{live ? "Live investigation" : "Example investigation"}</h2><div className="pad">
-          {live && receipt && <p className="subject">{receipt.scenario.title} · HTTP {receipt.http}</p>}
+          {live && receipt && <div className="receipt-heading"><p className="subject">{receipt.scenario.title} · HTTP {receipt.http}</p>
+            {receipt.incidentId && <button type="button" onClick={() => setRefreshCount(count => count + 1)}>Refresh status</button>}
+          </div>}
           <Progress view={live ? describe(receipt, agent, busy, error) : walkthrough[example]} />
           {live && pollError && <p role="alert" className="error">{pollError}</p>}
           {live && <Evidence receipt={receipt} agent={agent} />}

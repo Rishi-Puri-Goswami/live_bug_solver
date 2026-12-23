@@ -2,6 +2,7 @@ import express from "express";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { orderFromCheckout } from "./orders.js";
 import { cartTotal, shipmentEstimate } from "./fulfillment.js";
+import { couponDiscount, packingList, priceInCents, trackingStatus } from "./order-tools.js";
 import * as services from "./services.js";
 const protectedBy = (key) => (req, res, next) => {
   const secret = process.env[key];
@@ -138,6 +139,31 @@ export function createDemo({
       "Expected an optional scheduledAt timestamp",
     describe: body => body.scheduledAt === undefined ? "Shipment is awaiting scheduling" : "Shipment has a scheduled date",
     execute: shipmentEstimate, field: "estimatedAt",
+  });
+  operation("/api/coupons/discount", {
+    validate: ({ code }) => (typeof code !== "string" || !/^[A-Z0-9]{1,24}$/.test(code)) &&
+      "Expected a coupon code with uppercase letters or digits",
+    describe: () => "Looking up the coupon in the active offers",
+    execute: couponDiscount, field: "percentOff",
+  });
+  operation("/api/packing/cartons", {
+    validate: ({ items, capacity }) => (![items, capacity].every(Number.isSafeInteger) ||
+      items < 0 || items > 100 || capacity < 1 || capacity > 100) &&
+      "Expected 0–100 items and a carton capacity of 1–100",
+    describe: ({ items, capacity }) => `Packing ${items} items in cartons that hold ${capacity}`,
+    execute: packingList, field: "cartons",
+  });
+  operation("/api/catalog/price", {
+    validate: ({ dollars }) => (typeof dollars !== "string" || !/^\d{1,6}(?:\.\d{1,2})?$/.test(dollars)) &&
+      "Expected a dollar price with up to two decimal places",
+    describe: ({ dollars }) => `Converting a catalog price of ${dollars} dollars into cents`,
+    execute: priceInCents, field: "cents",
+  });
+  operation("/api/tracking/status", {
+    validate: ({ events }) => (!Array.isArray(events) || !events.every(event =>
+      ["shipped", "delivered"].includes(event?.status))) && "Expected a list of tracking scans",
+    describe: ({ events }) => `Reading the latest status from ${events.length} tracking scans`,
+    execute: trackingStatus, field: "status",
   });
   route(
     "get",
