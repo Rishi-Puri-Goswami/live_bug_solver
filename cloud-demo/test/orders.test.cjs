@@ -14,6 +14,18 @@ test("successful checkout trims a provided note", async () => {
   assert.equal(status, 201);
   assert.deepEqual(body.order, { note: "ring" });
 });
+test("an explicitly null delivery note returns 400 before checkout", async () => {
+  process.env.DEMO_ACCESS_CODE = "presenter";
+  const { createDemo } = await import("../lib/app.js");
+  let called = false;
+  const { app } = createDemo({ checkout() { called = true; } });
+  const result = await request(app, "POST", "/api/orders", {
+    body: { deliveryNote: null },
+    token: "presenter",
+  });
+  assert.equal(result.status, 400);
+  assert.equal(called, false);
+});
 test("caught controller fault persists context before an authenticated agent receipt", async () => {
   process.env.DEMO_ACCESS_CODE = "presenter";
   process.env.DEPLOY_SHA = "a".repeat(40);

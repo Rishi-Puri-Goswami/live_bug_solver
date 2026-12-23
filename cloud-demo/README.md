@@ -1,14 +1,14 @@
 # Relay orders demo
 
-A standalone MongoDB, Express, React and Node.js test app for a local Live Bug Solver. Enter the presenter code and click a scenario to send a real request through Express. Each button triggers a separate controller bug:
+A standalone MongoDB, Express, React and Node.js test app for a local Live Bug Solver. Select **Walkthrough** for a browser-only rehearsal of an empty-cart incident. For a live run, select **Live**, choose a scenario, enter the presenter code, and click **Run scenario**. The investigation panel shows the next step, reported diagnosis, and available activity, logs, and review links.
 
-| Button | Request | Expected after the fix |
+| Scenario | Request | Expected after the fix |
 | --- | --- | --- |
 | Missing checkout note | `POST /api/orders` with `{}` | 201 with an empty order note |
-| Empty cart total | `POST /api/cart/total` with `{"prices":[]}` | 200 with `totalCents: 0` |
+| Empty cart | `POST /api/cart/total` with `{"prices":[]}` | 200 with `totalCents: 0` |
 | Unscheduled shipment | `POST /api/shipments/estimate` with `{}` | 200 with `estimatedAt: null` |
 
-The receipt identifies the selected scenario and its incident. Repeat the same button after deploying a fix to verify the successful response.
+The receipt identifies the selected scenario and its incident. Run the same scenario after deploying a fix to verify the successful response.
 
 ## Deploy on Vercel
 
@@ -34,4 +34,4 @@ Use Node.js 24. Copy .env.example to .env and fill in the values, or use the sol
 
 Each scenario requires the presenter code as a Bearer token. Each failed request saves request-correlated JSON log lines in MongoDB, then posts its event to AGENT_ORIGIN/v1/events. The backend waits for a durable receipt and retries once using the same event ID. HTTP 500 with an incident ID is expected on the buggy release. HTTP 502 means delivery was unconfirmed, and HTTP 503 indicates a configuration or storage problem. The cloud function finishes all delivery attempts before returning. There is no background resend after both attempts fail.
 
-The agent reads GET /api/logs/:requestId with CLOUD_LOG_TOKEN and verifies the deployed SHA. Logs expire after seven days. The browser polls GET /api/incidents/:id using the presenter code. The server proxies that request to the local agent and exposes progress, diagnosis and the resulting GitHub link. All repository writes and approvals remain with the local solver. Once the fix is merged and Vercel has deployed the new commit, the same button should return HTTP 201.
+The agent reads GET /api/logs/:requestId with CLOUD_LOG_TOKEN and verifies the deployed SHA. Logs expire after seven days. The browser polls GET /api/incidents/:id using the presenter code. The server proxies that request to the local agent and exposes progress, diagnosis and the resulting GitHub link. All repository writes and approvals remain with the local solver. Once the fix is merged and Vercel has deployed the new commit, rerun the scenario to check the expected response in the table above.
